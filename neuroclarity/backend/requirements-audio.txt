@@ -1,0 +1,5 @@
+-r requirements.txt
+faster-whisper
+imageio-ffmpeg
+soundfile
+vosk==0.3.45

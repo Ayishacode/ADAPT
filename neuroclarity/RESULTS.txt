@@ -1,0 +1,48 @@
+Live streaming update
+A simulated English microphone test in Chromium displayed partial speech before Stop and classified the four education and football phrases as green, green, red, green. The test used Vosk and an ONNX version of MiniLM. It does not establish accuracy on a physical microphone.
+
+Earlier Whisper results below refer to the previous audio pipeline only.
+
+English speech quality update
+
+18 offline tests passed. Tests include quiet speech gain, silence, steady hiss, end timestamps, ordered replacement, metrics and review.
+Controlled trials used a synthesized Flite English voice at 16 kHz and Faster-Whisper CPU INT8. Sentence presence was checked by reading the text, without requiring exact word matches.
+
+Clip                                    Small    medium.en
+3 sentences, middle scaled to 1.2%      3 of 3   3 of 3
+6 sentences joined without added gaps   6 of 6   6 of 6
+3 sentences, middle scaled to 0.4%      3 of 3   3 of 3
+
+The two three-sentence trials use different passages. The last passage reuses the first half of the six-sentence sample. These are small regression checks with a single synthetic voice. They cannot estimate general accuracy. Small substituted “and” for “in” in “faster in direct sunlight”. Medium missed the middle sentence on both low-volume examples before adaptive gain was added. Small was faster on this host. Processing can lag behind speech. A preliminary retry on synthetic hiss produced a false word with both models. A guard now skips that steady low-level input, covered by an offline test. Other background sounds can still produce errors.
+
+Chromium simulated microphone, quiet three-sentence test with Small and ONNX MiniLM: all three appeared in order, zero shifts. Retry and save succeeded. The gap warning can also flag pauses. Standalone recheck with Small returned all three sentences. A 20-part browser WAV assembly test preserved PCM sample order. A separate browser export test using simulated audio and stub text saved an 11.54 s WAV. No physical Windows microphone was available.
+
+Earlier results retained below for context.
+
+Speech capture update
+15 offline regression tests passed including four new tests for speech gaps, silence, protecting existing words and replacing a clip without duplicating time.
+In a controlled English Flite voice test, the original settings missed the quiet middle sentence of three. The new decoder recovered it. At normal volume both recognized all three. In a Chromium test through a simulated microphone, the new app displayed all three turns in order with zero topic shifts. Clip retry and saving also succeeded. These checks used local Faster-Whisper Small INT8 and the ONNX export of MiniLM. They do not measure accuracy on a physical Windows microphone. No voice recordings or model weights are bundled.
+
+Prior baseline results for the text detector follow.
+
+NeuroClarity | Current-topic detector and speech measures
+
+Checks
+8 offline calculation and Flask tests passed. These cover cross-chunk pauses, silent audio, missing timing, manual restarts, filler counts, cosine averages, scoring, current-topic reset, session isolation and disabled tracking.
+5/5 expected labels on a short AI / football demonstration. This checks behavior only.
+
+Red alert detection | DialSeg711
+https://huggingface.co/datasets/Coldog2333/dialseg711
+711 dialogues. 19,350 total turns including speakers on both sides.
+Counts are pooled over sessions. One reference per topic_id transition. A prediction can match only once. Exact means the first turn of the new topic. +1 also permits the following turn. User-only runs remove agent turns before deriving reference boundaries. The two runs overlap.
+
+Turns     Timing  TP    FP    FN    Precision   Recall    F1
+Both      Exact   1483  2106  1271  41.32%      53.85%    46.76%
+Both      +1      1599  1990  1155  44.55%      58.06%    50.42%
+User only Exact   1454  1702  1299  46.07%      52.82%    49.21%
+User only +1      1602  1554  1151  50.76%      58.19%    54.22%
+
+These numbers measure topic-boundary detection in text. The dataset has been used during development. It does not validate the speech score or the accuracy of microphone transcription. False alerts and missed shifts remain common. The 0.22 decision threshold and five-turn window are experimental.
+
+Tests used the all-MiniLM-L6-v2 ONNX export with normalized mean pooling. The packaged app uses SentenceTransformers with the same model. Small runtime differences are possible. Audio integration was exercised with Faster-Whisper Small CPU INT8 and recorded English speech routed through a browser audio stream. Hardware microphone input on the recipient's Windows device was not tested. No audio sample, model weights, transcripts or personal history are included.
+Browser check with replayed audio and typed turns: after the queue emptied the live score and saved score both read 67.8/100. This checks consistency only.
